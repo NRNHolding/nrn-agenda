@@ -1770,24 +1770,35 @@ function papanKatChip(card, kecil){
 function papanJudul(card){ return papanKat(card).bersih; }
 
 // ── Nominal rupiah ───────────────────────────────────────────
-// Sambil diketik angkanya langsung dikelompokkan (1.500.000). Kalau yang
-// diketik mengandung huruf/koma ("1,5jt") dibiarkan utuh dulu, baru
-// diterjemahkan waktu blur — supaya jalan pintas itu tidak rusak.
+// Kolom uang tidak pernah memuat huruf, satu ketukan pun: tiap ketikan
+// langsung jadi "Rp 1.500.000". Jalan pintas "1,5jt" sudah DIBUANG dari
+// pengetikan — diminta begitu supaya di HP yang muncul cuma papan angka,
+// dan supaya tidak ada yang perlu menebak huruf apa yang boleh dipakai.
 // Semua kolom uang menampilkan "Rp" di dalam nilainya, bukan lewat elemen
 // terpisah: beberapa di antaranya anak langsung grid (.nbrow, .prow .g1), jadi
 // membungkusnya dengan span akan merusak kisi beserta empat aturan @media-nya.
 function rpNilai(v){ v=Number(v)||0; return v?('Rp '+fmtNum(v)):''; }
-// Huruf yang masih mungkin jadi satuan (jt, rb, k, miliar) dibiarkan sampai
-// blur supaya "1,5jt" bisa diketik utuh. Huruf lain dibuang saat itu juga,
-// jadi kolom ini tidak pernah memuat sesuatu yang bukan angka.
-const RP_SATUAN=/^[0-9][0-9.,]*\s*(j|ju|jut|juta|jt|r|rb|ri|rib|ribu|k|m|mi|mil|mily|milya|milyar|milia|miliar)$/i;
+// Satu-satunya sisa pemakaian satuan: TEMPELAN utuh seperti "1,5jt" yang
+// datang sekaligus dari papan klip. Kalau itu ikut dibuang hurufnya mentah-
+// mentah, "1,5jt" jadi "Rp 15" — salah besar dan tidak kelihatan salah.
+// Satuannya harus lengkap; potongan seperti "j" atau "mil" tidak dihitung.
+const RP_TEMPEL=/^[0-9][0-9.,]*\s*(jt|juta|rb|ribu|k|m|miliar|milyar)$/i;
 function rpWire(inp, sesudah){
   if(!inp || inp.dataset.rpwire) return;
   inp.dataset.rpwire='1';
   inp.setAttribute('inputmode','numeric');
+  // pattern bikin iOS memunculkan papan angka, bukan papan huruf. inputmode
+  // saja tidak cukup di sana.
+  inp.setAttribute('pattern','[0-9]*');
   inp.oninput=function(){
     const kasar=inp.value.replace(/^\s*rp\.?\s*/i,'');
-    if(RP_SATUAN.test(kasar)){ if(sesudah) sesudah(papanRp(inp.value)); return; }
+    if(RP_TEMPEL.test(kasar)){
+      const v=papanRp(kasar);
+      inp.value=rpNilai(v);
+      try{ inp.setSelectionRange(inp.value.length, inp.value.length); }catch(_){}
+      if(sesudah) sesudah(v);
+      return;
+    }
     const pos=inp.selectionStart||0, pjg=inp.value.length;
     const d=inp.value.replace(/[^0-9]/g,'');
     inp.value=d?('Rp '+Number(d).toLocaleString('id-ID')):'';
@@ -2725,7 +2736,8 @@ function papanBaruHtml(){
     +'<div id="nbRows"><div class="nbhead"><span>Pekerjaan</span><span>Tenggat</span>'
     +'<span>Budget (Rp)</span><span></span></div></div>'
     +'<div class="muted" style="font-size:11px;margin-top:6px">Klik kolom tenggat, lalu pakai chip \u2014 tidak perlu mengetik tanggal. '
-    +'Kolom <b>Budget</b> menerima <b>1,5jt</b> atau <b>1.500.000</b>; kosongkan kalau pekerjaan itu tidak makan biaya.</div></div>'
+    +'Kolom <b>Budget</b> cukup diketik angkanya \u2014 <b>Rp</b> dan titik ribuannya muncul sendiri. '
+    +'Kosongkan kalau pekerjaan itu tidak makan biaya.</div></div>'
     +'<div class="psec"><div class="l">Penanggung jawab</div>'
     +'<div class="pchips" id="nbPicBox">'
     +'<button type="button" class="pchip'+(papanBaruPic?'':' on')+'" data-nbpic="">Belum ditentukan</button>'
