@@ -1773,22 +1773,32 @@ function papanJudul(card){ return papanKat(card).bersih; }
 // Sambil diketik angkanya langsung dikelompokkan (1.500.000). Kalau yang
 // diketik mengandung huruf/koma ("1,5jt") dibiarkan utuh dulu, baru
 // diterjemahkan waktu blur — supaya jalan pintas itu tidak rusak.
+// Semua kolom uang menampilkan "Rp" di dalam nilainya, bukan lewat elemen
+// terpisah: beberapa di antaranya anak langsung grid (.nbrow, .prow .g1), jadi
+// membungkusnya dengan span akan merusak kisi beserta empat aturan @media-nya.
+function rpNilai(v){ v=Number(v)||0; return v?('Rp '+fmtNum(v)):''; }
+// Huruf yang masih mungkin jadi satuan (jt, rb, k, miliar) dibiarkan sampai
+// blur supaya "1,5jt" bisa diketik utuh. Huruf lain dibuang saat itu juga,
+// jadi kolom ini tidak pernah memuat sesuatu yang bukan angka.
+const RP_SATUAN=/^[0-9][0-9.,]*\s*(j|ju|jut|juta|jt|r|rb|ri|rib|ribu|k|m|mi|mil|mily|milya|milyar|milia|miliar)$/i;
 function rpWire(inp, sesudah){
   if(!inp || inp.dataset.rpwire) return;
   inp.dataset.rpwire='1';
   inp.setAttribute('inputmode','numeric');
   inp.oninput=function(){
-    if(/[^0-9. ]/.test(inp.value)){ if(sesudah) sesudah(papanRp(inp.value)); return; }
+    const kasar=inp.value.replace(/^\s*rp\.?\s*/i,'');
+    if(RP_SATUAN.test(kasar)){ if(sesudah) sesudah(papanRp(inp.value)); return; }
     const pos=inp.selectionStart||0, pjg=inp.value.length;
     const d=inp.value.replace(/[^0-9]/g,'');
-    inp.value=d?Number(d).toLocaleString('id-ID'):'';
-    const t=Math.max(0, pos + (inp.value.length-pjg));
+    inp.value=d?('Rp '+Number(d).toLocaleString('id-ID')):'';
+    // Caret tidak boleh masuk ke dalam "Rp ", jadi dikunci minimal di 3.
+    const t=inp.value?Math.max(3, pos + (inp.value.length-pjg)):0;
     try{ inp.setSelectionRange(t,t); }catch(_){}
     if(sesudah) sesudah(papanRp(inp.value));
   };
   inp.onblur=function(){
     const v=papanRp(inp.value);
-    inp.value=v?fmtNum(v):'';
+    inp.value=rpNilai(v);
     if(sesudah) sesudah(v);
   };
 }
@@ -1895,7 +1905,10 @@ function papanSisa(iso){
   return Math.round((new Date(p[0],p[1]-1,p[2])-t)/86400000);
 }
 function papanRp(s){
-  const t=String(s||'').trim(); if(!t) return 0;
+  // Awalan "Rp" dibuang lebih dulu. Sejak kolom uang menampilkan "Rp 1,5jt",
+  // pola satuan di bawah tidak akan cocok selama awalan itu masih menempel,
+  // dan nilainya jatuh ke baris terakhir — terbaca 15, bukan 1.500.000.
+  const t=String(s||'').replace(/^\s*rp\.?\s*/i,'').trim(); if(!t) return 0;
   const m=t.match(/^([0-9][0-9.,]*)\s*(jt|juta|rb|ribu|k|miliar|milyar|m)?$/i);
   if(m && m[2]){
     const mult={jt:1e6,juta:1e6,rb:1e3,ribu:1e3,k:1e3,m:1e9,miliar:1e9,milyar:1e9}[m[2].toLowerCase()]||1;
@@ -2030,7 +2043,7 @@ function papanRowHtml(r,idx){
     +'<button class="grip" type="button" data-grip="'+idx+'" aria-label="Seret untuk mengurutkan">\u283F</button>'
     +'<input class="ps" value="'+esc(r.sub)+'" placeholder="mis. Foto katalog">'
     +'<input class="pd" type="date" value="'+esc(r.dl)+'">'
-    +'<input class="pn rp" value="'+(Number(r.nom)>0?fmtNum(r.nom):'')+'" placeholder="0">'
+    +'<input class="pn rp" value="'+rpNilai(r.nom)+'" placeholder="Rp 0">'
     +'<select class="pst">'+PAPAN_ST.map(o=>'<option value="'+o+'"'+(o===r.st?' selected':'')+'>'+o+'</option>').join('')+'</select>'
     +'<button class="del" data-pdel="'+idx+'" title="Hapus baris">&times;</button>'
     +'</div>'
@@ -2040,8 +2053,7 @@ function papanRowHtml(r,idx){
     // barisnya sendiri supaya kisi .g1 yang sudah padat (dan empat aturan
     // @media yang mengikutinya) tidak perlu diubah sama sekali.
     +'<div class="pakt"><span class="ic">\u{1F4B5}</span>'
-    +'<label>Aktual<input class="pa rp" value="'+(Number(r.akt)>0?fmtNum(r.akt):'')
-    +'" placeholder="belum ada"></label>'
+    +'<label>Aktual<input class="pa rp" value="'+rpNilai(r.akt)+'" placeholder="Rp 0"></label>'
     +'<span class="pagen">'+papanSelisihTeks(r)+'</span></div>'
     +'<div class="gen">'+(r.nom>0?('nominal '+rpLengkap(r.nom)):'tanpa nominal')
     +(s===null?' \u00b7 tanpa tanggal':(' \u00b7 '+(s<0?((-s)+' hari lewat'):(s+' hari lagi'))))
@@ -2217,11 +2229,11 @@ function papanDrawHtml(c){
     +pLipat('uang','Budget & aktual', pRingkasUang(c),
       '<div class="psec">'
     +'<div class="uangrow"><span class="ul">Disepakati</span>'
-    +'<input id="pBud" value="'+(est?fmtNum(est):'')+'" placeholder="1,5jt / 500rb" '
+    +'<input id="pBud" value="'+rpNilai(est)+'" placeholder="Rp 0" '
     +'style="'+inp+'">'
     +'<span class="rpbaca" id="pBudBaca">'+(est?ag3Pendek(est):'')+'</span></div>'
     +'<div class="uangrow"><span class="ul">Terpakai</span>'
-    +'<input id="pAkt" value="'+(Number(c.akt)>0?fmtNum(c.akt):'')+'" placeholder="belum ada" '
+    +'<input id="pAkt" value="'+rpNilai(c.akt)+'" placeholder="Rp 0" '
     +'style="'+inp+'">'
     +'<span class="rpbaca" id="pAktBaca">'+(Number(c.akt)>0?ag3Pendek(c.akt):'')+'</span></div>'
     +'<div class="paktnota" id="pAktNota"></div>'
@@ -2283,7 +2295,7 @@ function papanAktSync(c){
   const jum=papanAktDariSub(c), dari=c.rows.filter(r=>Number(r.akt)>0).length;
   if(jum>0){
     c.akt=jum;
-    inp.value=fmtNum(jum); inp.readOnly=true; inp.classList.add('terkunci');
+    inp.value=rpNilai(jum); inp.readOnly=true; inp.classList.add('terkunci');
     if(baca) baca.textContent=ag3Pendek(jum);
     if(nota) nota.textContent='Dijumlahkan dari '+dari+' pekerjaan \u2014 isi aktualnya di baris masing-masing.';
   } else {
@@ -2731,7 +2743,7 @@ function papanBaruHtml(){
     +'<div class="muted" style="font-size:11px;margin-top:7px">Pilih yang mengerjakan, '
     +'lalu isi jumlah outputnya. Yang jumlahnya nol tidak ikut tersimpan.</div></div>'
     +'<div class="psec"><div class="l">Budget disepakati</div>'
-    +'<input id="nbBud" placeholder="kosongkan kalau belum ada" '+INP_NB+'>'
+    +'<input id="nbBud" placeholder="Rp 0 \u2014 kosongkan kalau belum ada" '+INP_NB+'>'
     +'<div class="muted" style="font-size:11px;margin-top:5px">Jumlah subtask di atas jadi proyeksinya; '
     +'selisih keduanya yang terbaca di Keuangan.</div></div>'
     +'<div class="psec"><div class="l">Detail agenda</div>'
@@ -2766,7 +2778,7 @@ function papanBaruRowsHtml(){
     return '<div class="nbrow" data-nbr="'+i+'">'
       +'<input class="ps" value="'+esc(r.sub)+'" placeholder="'+NB_CONTOH[i%NB_CONTOH.length]+'" aria-label="Nama subtask">'
       +'<input class="pd" type="date" value="'+esc(r.dl)+'" aria-label="Tanggal">'
-      +'<input class="pn" value="'+(Number(r.nom)>0?fmtNum(r.nom):'')+'" placeholder="Rp 0" aria-label="Budget pekerjaan ini">'
+      +'<input class="pn" value="'+rpNilai(r.nom)+'" placeholder="Rp 0" aria-label="Budget pekerjaan ini">'
       +'<button class="del" data-nbdel="'+i+'" title="Hapus baris" aria-label="Hapus baris">&times;</button>'
       +'</div>';
   }).join('');
