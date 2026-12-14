@@ -926,7 +926,9 @@ let agendaLoaded=false;
 let brandAgenda=null;
 const EN2ID_MON={January:"Januari",February:"Februari",March:"Maret",April:"April",May:"Mei",June:"Juni",July:"Juli",August:"Agustus",September:"September",October:"Oktober",November:"November",December:"Desember"};
 function normMktMonths(o){ if(o&&Array.isArray(o.rows)) o.rows.forEach(r=>{ if(r&&EN2ID_MON[r.month]) r.month=EN2ID_MON[r.month]; }); return o; }
-let agendaViewMode='horison';
+// Papan yang terbuka saat masuk. Ia tab pertama sekarang, dan tab pertama yang
+// tidak menyala saat halaman dibuka terbaca seperti salah gambar.
+let agendaViewMode='papan';
 const AG_MON=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 
 // ── Muat ulang tanpa reload halaman ──────────────────────────
@@ -1230,7 +1232,7 @@ function dKerjaHtml(){
       +'<span class="tl '+pas[1]+'">'+pas[0]+'</span></button>';
   }).join('')
   +(pakai.length>12?('<div class="dkosong" style="padding:10px">dan '+(pakai.length-12)
-    +' lagi \u2014 lihat di Garis Waktu</div>'):'')+'</div>';
+    +' lagi \u2014 lihat di Timeline</div>'):'')+'</div>';
 }
 function dBudgetHtml(){
   const semua=((brandAgenda&&brandAgenda.kartu)||[]).filter(x=>Number(x.budget)>0);
@@ -1402,8 +1404,8 @@ function renderBrandAgenda(){
     <div class="section-title">📌 Agenda — ${esc(brandAgenda.brand)}</div>
     ${dashHtml()}
     <div class="tabs" style="margin-top:22px">
-      <button class="tab ${agendaViewMode==='horison'?'active':''}" id="agV0">⏱ Garis Waktu</button>
       <button class="tab ${agendaViewMode==='papan'?'active':''}" id="agViewPapan">🗂 Papan</button>
+      <button class="tab ${agendaViewMode==='horison'?'active':''}" id="agV0">⏱ Timeline</button>
     </div>`;
   let body;
   // 'lembar' sudah tidak punya tombol; kalau nilainya masih tersisa di
@@ -1510,7 +1512,7 @@ function renderAgendaHorison(){
   const sisa = kosong.length
     ? '<div class="hortt"><div class="l">\u26A0 '+kosong.length+' pekerjaan belum punya tanggal</div>'
       +'<div class="muted" style="font-size:11.5px;margin-bottom:7px">Tanpa tanggal, pekerjaan ini '
-      +'tidak punya tempat di garis waktu dan tidak terhitung di Keuangan per bulan.</div>'
+      +'tidak punya tempat di Timeline dan tidak terhitung di Keuangan per bulan.</div>'
       +kosong.map(function(x){ return '<div class="horttr" data-horc="'+esc(x.idKartu)+'">'
         +'<span class="nm">'+esc(x.sub)+'</span>'
         +'<span class="wk">'+esc(x.kartu)+'</span></div>'; }).join('')
