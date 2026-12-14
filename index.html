@@ -689,6 +689,27 @@ span.rpbaca{display:inline;margin-top:0}
   line-height:1.45;max-width:230px;box-shadow:0 6px 22px rgba(0,0,0,.26)}
 #dtip.on{opacity:1}
 #dtip b{color:var(--gold2)}
+/* Judul kolom di form agenda baru. Kolom ketiga dulu tanpa nama sama sekali. */
+.nbhead{display:grid;grid-template-columns:1fr 124px 96px 24px;gap:6px;
+  padding:6px 6px 5px;font-size:10px;font-weight:700;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--cream2)}
+.nbhead span:nth-child(3){text-align:right}
+.nbdua{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.nbdt{display:block;min-width:0}
+.nbdt span{display:block;font-size:10.5px;font-weight:700;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--text3);margin-bottom:4px}
+.nbchips .t{font-size:10.5px;font-weight:700;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--text3);margin-right:2px}
+.agmini{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px;
+  padding:8px 10px;border:1px solid var(--cream2);border-radius:9px;background:var(--white)}
+.agmini b{font-size:12.5px;flex:1;min-width:90px}
+.agmini label{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--text2)}
+@media(max-width:560px){
+  .nbhead{grid-template-columns:1fr 1fr 24px}
+  .nbhead span:nth-child(1){grid-column:1 / 3}
+  .nbhead span:nth-child(2){display:none}
+  .nbdua{grid-template-columns:1fr}
+}
 @media (pointer: coarse){
   .prow .g1{ grid-template-columns:26px 152px 110px 1fr 30px; }
   .prow .g1 .grip{ font-size:17px; min-height:40px; }
@@ -1312,7 +1333,9 @@ function dashHtml(){
       +'<div><div class="djd">Budget per agenda<span class="sp"></span>'
         +'<span class="kecil">garis tegak = budget</span></div>'+dBudgetHtml()+'</div>'
     +'</div>'
-    +'<div class="djd">Semua agenda</div>'+dTabelHtml()
+    // Tabel "Semua agenda" dilepas: isinya mengulang apa yang sudah terbaca
+    // di Papan dan Garis Waktu. dTabelHtml dibiarkan utuh — tinggal
+    // kembalikan barisnya di sini kalau suatu saat dibutuhkan lagi.
     +'</div>';
 }
 function dashGambar(){
@@ -1367,19 +1390,18 @@ function renderBrandAgenda(){
     ${dashHtml()}
     <div class="tabs" style="margin-top:22px">
       <button class="tab ${agendaViewMode==='horison'?'active':''}" id="agV0">⏱ Garis Waktu</button>
-      <button class="tab ${agendaViewMode==='lembar'?'active':''}" id="agV1">📑 Lembar</button>
       <button class="tab ${agendaViewMode==='papan'?'active':''}" id="agViewPapan">🗂 Papan</button>
     </div>`;
   let body;
-  if(agendaViewMode==='lembar'){ body=renderAgenda3Lembar(); }
-  else if(agendaViewMode==='papan'){ body=renderAgendaPapan(det); }
+  // 'lembar' sudah tidak punya tombol; kalau nilainya masih tersisa di
+  // memori, ia jatuh ke Garis Waktu lewat else — bukan ke layar kosong.
+  if(agendaViewMode==='papan'){ body=renderAgendaPapan(det); }
   else { body=renderAgendaHorison(); }
   box.innerHTML=head+body;
   kabarWire(box); riwWire(); dashWire();
   if(agendaViewMode==='papan') wireAgendaPapan();
   else if(agendaViewMode==='horison') wireAgendaHorison();
   $('agV0').onclick=()=>{agendaViewMode='horison';renderBrandAgenda();};
-  $('agV1').onclick=()=>{agendaViewMode='lembar';renderBrandAgenda();};
   $('agViewPapan').onclick=()=>{agendaViewMode='papan';renderBrandAgenda();};
 }
 /* ═══ Garis Waktu Hidup ═══════════════════════════════════════
@@ -2573,38 +2595,48 @@ async function papanSimpan(){
 // ── Agenda baru dari hub ─────────────────────────────────────
 // Agenda baru dibuat langsung di hub: satu baris kartu, lalu subtasknya.
 let papanBaruRows=null, papanBaruKat='MKT', papanBaruPic='', papanBaruBud=0;
+// Agency yang dipilih di form agenda baru: nama -> {foto,video,design}.
+let papanBaruAg={};
 function papanBaruBuka(){
   papanOpen=null;
   papanBaruRows=[{sub:'',dl:'',nom:0},{sub:'',dl:'',nom:0},{sub:'',dl:'',nom:0}];
-  papanBaruPic=''; papanBaruBud=0;
+  papanBaruPic=''; papanBaruBud=0; papanBaruAg={};
   $('pDrawHost').innerHTML=papanBaruHtml();
   papanBaruWire();
   const f=$('nbNama'); if(f) f.focus();
 }
+const DT_NB='style="padding:9px 10px;border:1px solid var(--cream2);border-radius:9px;'
+  +'background:var(--white);color:var(--text);font-size:14px;'
+  +'font-family:\'IBM Plex Mono\',ui-monospace,monospace;width:100%"';
 const INP_NB='style="width:100%;padding:9px 10px;border:1px solid var(--cream2);border-radius:9px;background:var(--white);color:var(--text);font-size:14px"';
 function papanBaruHtml(){
   return '<div class="pscrim" data-pclose></div><aside class="pdraw" role="dialog" aria-modal="true">'
     +'<div class="h"><div style="flex:1;min-width:0"><div class="eb">'+esc(auth.brand)+' \u00b7 tahun '+papanTahun+'</div>'
     +'<h3>Agenda baru</h3>'
-    +'<div class="muted" style="font-size:11.5px;margin-top:2px">Isi judul dan daftar pekerjaan. '
-    +'Jenis agenda terisi otomatis dari judul.</div></div>'
+    +'<div class="muted" style="font-size:11.5px;margin-top:2px">Pilih jenisnya, '
+    +'lalu isi judul dan daftar pekerjaan.</div></div>'
     +'<button class="x" data-pclose>&times;</button></div>'
     +'<div class="b">'
     +'<div class="psec"><div class="l">Judul agenda</div>'
     +'<input id="nbNama" placeholder="mis. Campaign Imlek" '
     +'style="width:100%;padding:9px 10px;border:1px solid var(--cream2);border-radius:9px;background:var(--white);color:var(--text);font-size:14px">'
     +'<div class="muted" style="font-size:11px;margin-top:5px">Tersimpan sebagai <code id="nbPrat">['+esc(papanBaruKat)+'] …</code></div>'
-    +'<div class="nbauto" aria-live="polite"><span class="t">Jenis</span>'
-    +'<span id="nbKatPill"></span><span class="n" id="nbKatNote"></span>'
-    +'<button type="button" class="tautan" id="nbKatUbah">Ubah</button></div>'
-    +'<div class="pchips" id="nbKat" hidden>'+PAPAN_KAT.map(k=>'<button type="button" class="pchip'
+    +'</div>'
+    // Jenis dipilih langsung lewat tombol. Dulu ditebak dari judul dengan
+    // daftar kata kunci; tebakannya sering meleset dan orang harus menekan
+    // "Ubah" dulu untuk membetulkannya — dua langkah untuk satu pilihan.
+    +'<div class="psec"><div class="l">Jenis agenda</div>'
+    +'<div class="pchips" id="nbKat">'+PAPAN_KAT.map(k=>'<button type="button" class="pchip'
       +(k.kode===papanBaruKat?' on':'')+'" data-kat="'+k.kode+'">'+esc(k.label)+'</button>').join('')+'</div>'
     +'</div>'
-    +'<div class="psec"><div class="l">Mulai kapan</div>'
-    +'<input id="nbMulai" type="date" style="padding:9px 10px;border:1px solid var(--cream2);'
-    +'border-radius:9px;background:var(--white);color:var(--text);font-size:14px;'
-    +'font-family:\'IBM Plex Mono\',ui-monospace,monospace">'
-    +'<div class="nbchips bare" id="nbMulaiChip">'
+    +'<div class="psec"><div class="l">Mulai &amp; berakhir</div>'
+    +'<div class="nbdua">'
+    +'<label class="nbdt"><span>Mulai</span><input id="nbMulai" type="date" '+DT_NB+'></label>'
+    +'<label class="nbdt"><span>Berakhir</span><input id="nbSelesai" type="date" '+DT_NB+'></label>'
+    +'</div>'
+    // Satu bar chip untuk dua kolom, dan judulnya menyebut kolom mana yang
+    // sedang diisi. Dua bar terpisah bikin bagian ini dua kali lebih ramai.
+    +'<div class="nbchips bare" id="nbMulaiChip"><span class="t" id="nbDtMana">Isi Mulai</span>'
     +[['Hari ini','0'],['Besok','1'],['Senin depan','sen'],['Bulan depan','bln'],['Kosongkan','']]
       .map(function(c){ return '<button type="button" class="pchip" data-m="'+c[1]+'">'+c[0]+'</button>'; }).join('')
     +'</div>'
@@ -2612,61 +2644,47 @@ function papanBaruHtml(){
     +'<div class="psec"><div class="l">Pekerjaan<span class="sp"></span>'
     +'<span class="muted" style="font-size:10.5px">Enter = baris baru</span>'
     +'<button class="pchip" id="nbAdd">+ Baris</button></div>'
-    +'<div id="nbRows"></div>'
+    // Kolom ketiga dulu cuma berisi "—" tanpa judul, jadi tidak ada yang tahu
+    // itu kolom apa. Sekarang namanya tertulis di atas tiap kolom.
+    +'<div id="nbRows"><div class="nbhead"><span>Pekerjaan</span><span>Tenggat</span>'
+    +'<span>Budget (Rp)</span><span></span></div></div>'
     +'<div class="muted" style="font-size:11px;margin-top:6px">Klik kolom tenggat, lalu pakai chip \u2014 tidak perlu mengetik tanggal. '
-    +'Nominal menerima <b>1,5jt</b> atau <b>1.500.000</b>.</div></div>'
+    +'Kolom <b>Budget</b> menerima <b>1,5jt</b> atau <b>1.500.000</b>; kosongkan kalau pekerjaan itu tidak makan biaya.</div></div>'
     +'<div class="psec"><div class="l">Penanggung jawab</div>'
     +'<div class="pchips" id="nbPicBox">'
     +'<button type="button" class="pchip'+(papanBaruPic?'':' on')+'" data-nbpic="">Belum ditentukan</button>'
     +papanPicList().map(n=>'<button type="button" class="pchip'+(n===papanBaruPic?' on':'')
       +'" data-nbpic="'+esc(n)+'">'+esc(n)+'</button>').join('')
     +'<button type="button" class="pchip" id="nbPicBaru">+ orang baru</button></div></div>'
+    // Agency cuma muncul untuk agenda Marketing — jenis lain mengerjakannya
+    // sendiri. Kotaknya disembunyikan, bukan dihapus, supaya pilihan yang
+    // terlanjur dibuat tidak hilang kalau orang bolak-balik ganti jenis.
+    +'<div class="psec" id="nbAgSec"'+(papanBaruKat==='MKT'?'':' hidden')+'><div class="l">Agency</div>'
+    +'<div class="pchips" id="nbAgBox">'+PAPAN_AG.map(function(n){
+        return '<button type="button" class="pchip'+(papanBaruAg[n]?' on':'')
+          +'" data-nbag="'+esc(n)+'">'+esc(n)+'</button>'; }).join('')+'</div>'
+    +'<div id="nbAgIsi"></div>'
+    +'<div class="muted" style="font-size:11px;margin-top:7px">Pilih yang mengerjakan, '
+    +'lalu isi jumlah outputnya. Yang jumlahnya nol tidak ikut tersimpan.</div></div>'
     +'<div class="psec"><div class="l">Budget disepakati</div>'
     +'<input id="nbBud" placeholder="kosongkan kalau belum ada" '+INP_NB+'>'
     +'<div class="muted" style="font-size:11px;margin-top:5px">Jumlah subtask di atas jadi proyeksinya; '
     +'selisih keduanya yang terbaca di Keuangan.</div></div>'
-    +'<div class="psec"><div class="l">Catatan</div>'
+    +'<div class="psec"><div class="l">Detail agenda</div>'
     +'<textarea id="nbNote" rows="3" placeholder="Apa yang perlu diingat tim soal agenda ini? mis. Materi dari Akronim, revisi maksimal dua kali." '
     +INP_NB.replace("font-size:14px","font-size:13.5px;resize:vertical;font-family:inherit")+'></textarea></div>'
-    +'<div class="muted" style="font-size:11px;margin-top:-4px">Lampiran dan agency menyusul di laci kartu '
-    +'setelah agenda dibuat \u2014 keduanya menempel pada id kartu.</div>'
+    +'<div class="muted" style="font-size:11px;margin-top:-4px">Lampiran menyusul di laci kartu '
+    +'setelah agenda dibuat \u2014 ia menempel pada id kartu.</div>'
     +'</div>'
     +'<div class="f"><button class="btn" data-pclose>Batal</button><span style="flex:1"></span>'
     +'<button class="btn btn-gold" id="nbSimpan">Buat agenda</button></div></aside>';
 }
 // Pola dari logbook: tanggal diisi lewat chip ("Besok"), bukan date picker.
 // Mengetik tanggal itu kerja; menekan "Besok" tidak.
-// Logbook menebak step dari catatan lalu menampilkan pill + alasan + "Ubah".
-// Padanannya di hub: jenis agenda ditebak dari judulnya. Tebakan yang salah
-// tidak mahal karena selalu ada tombol Ubah di sebelahnya.
-const NB_TEBAK=[
-  ['MKT',['campaign','kampanye','iklan','ads','promo','konten','caption','sosmed',
-          'instagram','tiktok','feed','reels','banner','katalog','brand','copywriting']],
-  ['PRD',['produk','koleksi','sampel','sample','prototipe','material','bahan',
-          'produksi','rilis','varian','sku','kemasan','packaging','desain','design']],
-  ['EVT',['event','bazar','pameran','booth','acara','launching','gathering','workshop','seserahan']],
-  ['SLS',['jual','sales','penjualan','reseller','distributor','closing','penawaran',
-          'quotation','corporate gift','kiriman','order']],
-  ['OPS',['arsip','rapikan','stok','gudang','inventaris','audit','sop','administrasi',
-          'rekap','invoice','laporan','harga pesaing','riset']],
-  ['CS', ['customer','pelanggan','komplain','keluhan','garansi','loyalitas','poin',
-          'membership','retensi','ulasan','testimoni']]
-].filter(function(g){
-  // Penjaga: kode yang tidak ada di PAPAN_KAT dibuang, supaya salah ketik
-  // tidak pernah menyimpan kartu berkategori hantu.
-  const ada = PAPAN_KAT.some(function(k){ return k.kode===g[0]; });
-  if(!ada) console.warn('NB_TEBAK: kode tidak dikenal, diabaikan \u2014', g[0]);
-  return ada;
-});
-function nbTebakKat(judul){
-  const t=' '+String(judul||'').toLowerCase()+' ';
-  let menang=null, skor=0;
-  NB_TEBAK.forEach(function(g){
-    const kena=g[1].filter(function(k){ return t.indexOf(k)>=0; });
-    if(kena.length>skor){ skor=kena.length; menang={kode:g[0], kata:kena[0]}; }
-  });
-  return menang;
-}
+// Jenis agenda dipilih sendiri lewat tombol. Daftar kata kunci yang dulu
+// menebaknya dari judul (NB_TEBAK/nbTebakKat) sudah dibuang: tebakan yang
+// meleset memaksa orang menekan "Ubah" dulu, jadi dua langkah untuk satu
+// pilihan yang sejak awal cuma punya enam kemungkinan.
 function nbISO(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')
   +'-'+String(d.getDate()).padStart(2,'0'); }
 function nbTambah(n){ const t=new Date(); t.setHours(0,0,0,0); t.setDate(t.getDate()+n); return nbISO(t); }
@@ -2684,7 +2702,7 @@ function papanBaruRowsHtml(){
     return '<div class="nbrow" data-nbr="'+i+'">'
       +'<input class="ps" value="'+esc(r.sub)+'" placeholder="'+NB_CONTOH[i%NB_CONTOH.length]+'" aria-label="Nama subtask">'
       +'<input class="pd" type="date" value="'+esc(r.dl)+'" aria-label="Tanggal">'
-      +'<input class="pn" value="'+(Number(r.nom)>0?fmtNum(r.nom):'')+'" placeholder="\u2014" aria-label="Nominal">'
+      +'<input class="pn" value="'+(Number(r.nom)>0?fmtNum(r.nom):'')+'" placeholder="Rp 0" aria-label="Budget pekerjaan ini">'
       +'<button class="del" data-nbdel="'+i+'" title="Hapus baris" aria-label="Hapus baris">&times;</button>'
       +'</div>';
   }).join('');
@@ -2716,9 +2734,11 @@ function nbPasangChips(el, r, sesudah){
     if(document.activeElement===i) buka();
   });
 }
+const NB_HEAD='<div class="nbhead"><span>Pekerjaan</span><span>Tenggat</span>'
+  +'<span>Budget (Rp)</span><span></span></div>';
 function papanBaruGambarRows(){
   const box=$('nbRows'); if(!box) return;
-  box.innerHTML=papanBaruRowsHtml();
+  box.innerHTML=NB_HEAD+papanBaruRowsHtml();
   box.querySelectorAll('[data-nbr]').forEach(function(el){
     const r=papanBaruRows[+el.dataset.nbr]; if(!r) return;
     const ps=el.querySelector('.ps');
@@ -2762,53 +2782,82 @@ function papanBaruWire(){
     b.onclick=function(){
       papanBaruKat=b.dataset.kat;
       h.querySelectorAll('#nbKat [data-kat]').forEach(x=>x.classList.toggle('on', x===b));
-      katManual=true; nbKatGambar();
-      papanBaruPrat();
+      papanBaruPrat(); nbAgVis();
     };
   });
-  // Tebakan hanya berlaku selama orang belum memilih sendiri.
-  let katManual=false;
-  function nbKatGambar(){
-    const pill=$('nbKatPill'), note=$('nbKatNote'); if(!pill) return;
-    const lbl=(PAPAN_KAT.find(k=>k.kode===papanBaruKat)||{}).label||papanBaruKat;
-    pill.className='pill-kat'; pill.textContent=lbl;
-    note.textContent = katManual ? 'dipilih sendiri'
-      : (nbKatAlasan ? 'otomatis dari kata \u201C'+nbKatAlasan+'\u201D' : 'bawaan \u2014 tulis judulnya dulu');
-    document.querySelectorAll('#nbKat [data-kat]').forEach(function(b){
-      b.classList.toggle('on', b.dataset.kat===papanBaruKat); });
-  }
-  let nbKatAlasan='';
-  $('nbNama').oninput=function(){
-    papanBaruPrat();
-    if(katManual) return;
-    const t=nbTebakKat($('nbNama').value);
-    papanBaruKat = t ? t.kode : 'MKT';
-    nbKatAlasan  = t ? t.kata : '';
-    papanBaruPrat(); nbKatGambar();
-  };
-  $('nbKatUbah').onclick=function(){
-    const box=$('nbKat'); box.hidden=!box.hidden;
-    $('nbKatUbah').textContent = box.hidden ? 'Ubah' : 'Tutup';
-  };
-  nbKatGambar();
-  // Keterangan tanggal Mulai ikut berubah sesuai isinya, seperti hint FU logbook.
+  $('nbNama').oninput=papanBaruPrat;
+  // Chip mengisi kolom yang sedang disentuh, dan judul barnya menyebut
+  // kolom mana itu — tanpa itu, chip di antara dua kolom tanggal ambigu.
+  const mulai=$('nbMulai'), selesai=$('nbSelesai');
+  let dtAktif=mulai;
   function nbMulaiHint(){
-    const el=$('nbMulaiHint'), v=String($('nbMulai').value||'').trim();
-    if(!el) return;
-    el.className='nbhint'+(v?'':' awas');
-    el.textContent = v
-      ? 'Pekerjaan yang kamu biarkan tanpa tenggat memakai tanggal ini.'
-      : 'Tanpa tanggal ini, pekerjaan tanpa tenggat jatuh ke akhir bulan berjalan \u2014 dan agendanya bisa muncul di bulan yang tidak kamu maksud.';
+    const el=$('nbMulaiHint'); if(!el) return;
+    const m=String(mulai.value||'').trim(), x=String(selesai.value||'').trim();
+    if(m && x && x<m){
+      el.className='nbhint awas';
+      el.textContent='Tanggal berakhir lebih awal dari tanggal mulai.';
+      return;
+    }
+    el.className='nbhint'+((m||x)?'':' awas');
+    el.textContent = x
+      ? 'Pekerjaan tanpa tenggat memakai tanggal berakhir, dan bulan agendanya ikut tanggal itu.'
+      : m
+      ? 'Belum ada tanggal berakhir — pekerjaan tanpa tenggat memakai tanggal mulai.'
+      : 'Tanpa kedua tanggal ini, pekerjaan tanpa tenggat jatuh ke akhir bulan berjalan — dan agendanya bisa muncul di bulan yang tidak kamu maksud.';
   }
-  const mulai=$('nbMulai');
-  mulai.onchange=nbMulaiHint;
+  function nbDtTanda(){
+    const t=$('nbDtMana'); if(t) t.textContent='Isi '+(dtAktif===selesai?'Berakhir':'Mulai');
+  }
+  [mulai,selesai].forEach(function(el){
+    el.onchange=nbMulaiHint;
+    el.onfocus=function(){ dtAktif=el; nbDtTanda(); };
+    el.onclick =function(){ dtAktif=el; nbDtTanda(); };
+  });
   $('nbMulaiChip').querySelectorAll('[data-m]').forEach(function(b){
+    b.onmousedown=function(e){ e.preventDefault(); };   // jangan rebut fokus kolomnya
     b.onclick=function(){
       const v=b.dataset.m;
-      mulai.value = v==='' ? '' : v==='sen' ? nbSeninDepan() : v==='bln' ? nbAwalBulanDepan() : nbTambah(+v);
+      dtAktif.value = v==='' ? '' : v==='sen' ? nbSeninDepan() : v==='bln' ? nbAwalBulanDepan() : nbTambah(+v);
       nbMulaiHint();
     };
   });
+  nbDtTanda();
+  // ── Agency (hanya Marketing) ──
+  function nbAgVis(){
+    const sec=$('nbAgSec'); if(!sec) return;
+    sec.hidden = papanBaruKat!=='MKT';
+  }
+  function nbAgIsi(){
+    const box=$('nbAgIsi'); if(!box) return;
+    const pakai=PAPAN_AG.filter(n=>papanBaruAg[n]);
+    box.innerHTML = pakai.length ? pakai.map(function(n){
+      return '<div class="agmini"><b>'+esc(n)+'</b>'+AG_BIDANG[n].map(function(k){
+        return '<label>'+AG_LABEL[k]+'<input type="number" min="0" data-nbagn="'+esc(n)
+          +'" data-nbagb="'+k+'" value="'+(Number(papanBaruAg[n][k])||0)+'" style="'+AG_INP+'"></label>';
+      }).join('')+'</div>';
+    }).join('') : '';
+    box.querySelectorAll('[data-nbagn]').forEach(function(inp){
+      inp.oninput=function(){
+        const r=papanBaruAg[inp.dataset.nbagn]; if(!r) return;
+        r[inp.dataset.nbagb]=Math.max(0, Number(inp.value)||0);
+      };
+    });
+  }
+  h.querySelectorAll('[data-nbag]').forEach(function(b){
+    b.onclick=function(){
+      const n=b.dataset.nbag;
+      if(papanBaruAg[n]) delete papanBaruAg[n];
+      else {
+        // Bidang pertama diisi 1, bukan 0: agency dengan output nol tidak
+        // tersimpan, jadi tombol yang menyala tapi tidak menyimpan apa pun
+        // adalah persis jenis kegagalan diam yang mau dihindari.
+        const r=papanAgKosong(); r[AG_BIDANG[n][0]]=1; papanBaruAg[n]=r;
+      }
+      b.classList.toggle('on', !!papanBaruAg[n]);
+      nbAgIsi();
+    };
+  });
+  nbAgVis(); nbAgIsi();
   nbMulaiHint();
   $('nbAdd').onclick=()=>{
     const last=papanBaruRows[papanBaruRows.length-1];
@@ -2851,7 +2900,11 @@ async function papanBaruSimpan(){
   // Subtask tanpa tanggal memakai tanggal Mulai; kalau itu pun kosong, akhir
   // bulan berjalan. Bulan kartunya diturunkan backend dari tanggal-tanggal ini.
   const mv=String(($('nbMulai')&&$('nbMulai').value)||'').trim();
-  let bawaan=mv;
+  const sv=String(($('nbSelesai')&&$('nbSelesai').value)||'').trim();
+  if(mv && sv && sv<mv){ toast('Tanggal berakhir lebih awal dari tanggal mulai.', true); return; }
+  // Bulan agenda ikut tanggal BERAKHIR, bukan mulai: agenda difile menurut
+  // kapan ia jatuh tempo, bukan kapan orang mulai mengerjakannya.
+  let bawaan=sv||mv;
   if(!bawaan){
     const t=new Date(), akhir=new Date(t.getFullYear(), t.getMonth()+1, 0);
     bawaan=nbISO(akhir);
@@ -2864,14 +2917,29 @@ async function papanBaruSimpan(){
     Object.assign({ brand:auth.brand, password:auth.password }, body))}).then(r=>r.json());
   try{
     const j=await kirim({ type:'simpanKartu', judul:judul, kategori:papanBaruKat,
-      bulan:bulan, tahun:tahunPakai,
+      bulan:bulan, tahun:tahunPakai, deadline:sv,
       pic:papanBaruPic, budget:papanBaruBud,
       catatan:($('nbNote')?$('nbNote').value.trim():'') });
     if(!j.success){ toast('Gagal: '+(j.error||''), true); kembali(); return; }
     const js=await kirim({ type:'simpanSubtask', idKartu:j.id, items:pakai.map(r=>({
       judul:r.sub.trim(), deadline:r.dl||bawaan, nominal:Number(r.nom)||0, status:PAPAN_ST[0] })) });
     if(!js.success){ toast('Agenda dibuat, tapi subtask gagal: '+(js.error||''), true); kembali(); return; }
-    toast('\u2705 Agenda "'+judul+'" dibuat \u2014 '+pakai.length+' subtask.');
+    // Agency menyusul setelah kartunya ada, karena barisnya berkunci id kartu.
+    // Hanya untuk Marketing, dan hanya yang outputnya bukan nol.
+    let nAg=0;
+    if(papanBaruKat==='MKT'){
+      const agItems=PAPAN_AG.filter(n=>papanBaruAg[n]&&papanAgTotal(papanBaruAg[n])>0)
+        .map(n=>({ card:j.id, bulan:bulan, tahun:tahunPakai, agency:n,
+          foto:Number(papanBaruAg[n].foto)||0, video:Number(papanBaruAg[n].video)||0,
+          design:Number(papanBaruAg[n].design)||0 }));
+      if(agItems.length){
+        const ja=await kirim({ type:'editAgencyKartu', items:agItems });
+        if(!ja.success) toast('Agenda dibuat, tapi agency gagal: '+(ja.error||''), true);
+        else nAg=agItems.length;
+      }
+    }
+    toast('\u2705 Agenda "'+judul+'" dibuat \u2014 '+pakai.length+' subtask'
+      +(nAg?(' \u00b7 '+nAg+' agency'):'')+'.');
     papanBaruRows=null; $('pDrawHost').innerHTML='';
     papanData=null; papanSig=null; agendaLoaded=false; loadBrandAgenda();
   }catch(e){ toast('Gagal terhubung ke server.', true); kembali(); }
