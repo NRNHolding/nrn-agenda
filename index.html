@@ -413,42 +413,12 @@ span.rpbaca{display:inline;margin-top:0}
 .agtgl.lewat{color:var(--red);font-weight:500}
 .agtgl.kelar{color:var(--green4)}
 
-/* A — lembar kerja */
-.lbr{background:var(--white);border:1px solid var(--cream2);border-radius:8px;margin-bottom:9px}
-.lbr .kep{display:flex;align-items:center;gap:9px;padding:9px 11px;flex-wrap:wrap}
-.lbr .jd{font-family:'Bricolage Grotesque',sans-serif;font-weight:600;font-size:15.5px;flex:1;min-width:150px}
-.lbr .mtr{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11.5px;color:var(--text2)}
-.lbr .mtr b{color:var(--text);font-weight:500}
-.lbr .mtr.lebih b{color:var(--red)}
-.lbr .bar{width:40px;height:3px;border-radius:2px;background:var(--cream2);overflow:hidden;display:inline-block;vertical-align:middle}
-.lbr .bar i{display:block;height:100%;background:var(--green4)}
-.lbr .brs{display:grid;grid-template-columns:16px 1fr 98px 86px;gap:8px;align-items:center;
-  padding:4px 11px 4px 0;border-top:1px solid var(--cream);position:relative}
-.lbr .brs::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent}
-.lbr .brs.kelar::before{background:var(--green4)}
-.lbr .brs.telat::before{background:var(--red)}
-.lbr .brs:hover{background:var(--cream)}
-.lbr .tik{width:14px;height:14px;margin-left:11px;border:1.5px solid var(--cream2);border-radius:4px;
-  background:var(--white);display:grid;place-items:center;font-size:9px;color:transparent}
-.lbr .brs.kelar .tik{background:var(--green4);border-color:var(--green4);color:#fff}
-.lbr .brs.kelar .nm2{color:var(--text3);text-decoration:line-through}
-.lbr .nm2{font-size:13.5px}
-.lbr .agnum{font-size:12px;text-align:right;color:var(--text2)}
-.lbr .kaki{padding:6px 11px 8px 14px;border-top:1px solid var(--cream);font-size:11.5px;color:var(--text3)}
-.lbr .kaki span{margin-right:12px}
-
 /* B — linimasa */
 .lin{background:var(--white);border:1px solid var(--cream2);border-radius:8px;overflow-x:auto}
 .sub2{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
 
 /* C — kartu detail */
 .k3{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:11px}
-@media(max-width:560px){
-  .lbr .brs{grid-template-columns:16px 1fr 1fr;row-gap:0}
-  .lbr .brs .nm2{grid-column:2 / 4;grid-row:1}
-  .lbr .brs .agtgl{grid-column:2;grid-row:2}
-  .lbr .brs .agnum{grid-column:3;grid-row:2}
-}
 /* ── Garis Waktu Hidup ───────────────────────────────────────── */
 .horring{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 11px;
   font-size:12.5px;color:var(--text2)}
@@ -662,23 +632,6 @@ span.rpbaca{display:inline;margin-top:0}
   .dmtr{grid-template-columns:1fr;gap:5px}
   .dmtr .ang{text-align:left;white-space:normal}
 }
-
-/* tabel agenda */
-.dtbb{overflow-x:auto;-webkit-overflow-scrolling:touch}
-.dtb{width:100%;border-collapse:collapse;font-size:13px}
-.dtb th{font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);
-  text-align:left;padding:10px 12px;border-bottom:1px solid var(--cream2);font-weight:700;white-space:nowrap}
-.dtb th.r,.dtb td.r{text-align:right}
-.dtb td{padding:10px 12px;border-bottom:1px solid var(--cream2)}
-.dtb tbody tr:last-child td{border-bottom:none}
-.dtb tbody tr{cursor:pointer}
-.dtb tbody tr:hover{background:var(--cream)}
-.dtb .mini{height:6px;width:64px;border-radius:999px;background:var(--cream2);
-  overflow:hidden;display:inline-block;vertical-align:middle}
-.dtb .mini span{display:block;height:100%;border-radius:999px;background:var(--gold)}
-.dtb .mini.lewat span{background:var(--red)}
-.dkat{font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
-  padding:3px 8px;border-radius:6px;display:inline-block}
 .dkosong{padding:22px 16px;text-align:center;color:var(--text3);font-size:13px}
 .dkosong b{display:block;color:var(--green4);font-size:14px;margin-bottom:3px}
 .dnum{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
@@ -1259,36 +1212,6 @@ function dBudgetHtml(){
   +(sisa>0?('<div class="dkosong" style="padding:10px">dan '+sisa
     +' agenda lagi, semuanya di bawah serapan itu</div>'):'')+'</div>';
 }
-function dTabelHtml(){
-  const kartu=(brandAgenda&&brandAgenda.kartu)||[];
-  if(!kartu.length) return '';
-  return '<div class="dktu dtbb"><table class="dtb"><thead><tr><th>Jenis</th><th>Agenda</th>'
-    +'<th class="r">Pekerjaan</th><th class="r">Telat</th><th class="r">Budget</th>'
-    +'<th class="r">Aktual</th><th class="r">Serapan</th><th>PIC</th></tr></thead><tbody>'
-    +kartu.map(k=>{
-      const subs=k.subs||[];
-      const kelar=subs.filter(s=>s.status==='Selesai').length;
-      const telat=(brandAgenda.detail||[]).filter(d=>d.idKartu===k.id
-        && d.status!=='Selesai' && d.status!=='Batal'
-        && d.sisaHari!==null && d.sisaHari<0).length;
-      const bud=Number(k.budget)||0, akt=Number(k.aktual)||0, p=dPct(akt,bud);
-      const w=dKatW(k.kategori);
-      return '<tr data-dkartu="'+esc(k.id)+'">'
-        +'<td>'+(k.kategori?('<span class="dkat" style="background:'+w[0]+';color:'+w[1]+'">'
-          +esc(k.kategori)+'</span>'):'<span style="color:var(--text3)">\u2014</span>')+'</td>'
-        +'<td><b>'+esc(k.judul)+'</b></td>'
-        +'<td class="r dnum">'+kelar+'/'+subs.length+'</td>'
-        +'<td class="r dnum">'+(telat?('<b style="color:var(--red)">'+telat+'</b>'):'0')+'</td>'
-        +'<td class="r dnum">'+(bud?ag3Pendek(bud):'\u2014')+'</td>'
-        +'<td class="r dnum">'+(akt?ag3Pendek(akt):'\u2014')+'</td>'
-        +'<td class="r">'+(bud?('<span class="mini'+(p>100?' lewat':'')+'"><span style="width:'
-          +Math.min(100,p)+'%"></span></span> <span class="dnum" style="font-size:11.5px'
-          +(p>100?';color:var(--red);font-weight:700':'')+'">'+p+'%</span>')
-          :'<span class="dnum" style="color:var(--text3)">\u2014</span>')+'</td>'
-        +'<td>'+(k.pic?esc(k.pic):'<span style="color:var(--text3)">\u2014</span>')+'</td></tr>';
-    }).join('')+'</tbody></table></div>';
-}
-
 /* Menandai status dari ringkas langsung menyimpan ke server.
    Kalau gagal, nilainya dikembalikan — bukan dibiarkan bohong di layar. */
 async function dUbahStatus(idSub, tombol){
@@ -1349,8 +1272,7 @@ function dashHtml(){
         +'<span class="kecil">garis tegak = budget</span></div>'+dBudgetHtml()+'</div>'
     +'</div>'
     // Tabel "Semua agenda" dilepas: isinya mengulang apa yang sudah terbaca
-    // di Papan dan Garis Waktu. dTabelHtml dibiarkan utuh — tinggal
-    // kembalikan barisnya di sini kalau suatu saat dibutuhkan lagi.
+    // di Papan dan Timeline. Kodenya ikut dibuang — ada di git kalau perlu.
     +'</div>';
 }
 function dashGambar(){
@@ -1598,33 +1520,6 @@ function ag3Agency(peta){
 }
 
 /* ── A: lembar kerja ── */
-function renderAgenda3Lembar(){
-  const d=ag3Data();
-  if(!d.length) return '<div class="empty">Belum ada agenda.</div>';
-  return d.map(a=>{
-    const lebih=a.bud>0 && a.pro>a.bud;
-    const pct=a.subs.length ? Math.round(a.kelar/a.subs.length*100) : 0;
-    return '<section class="lbr"><div class="kep">'
-      +ag3Jenis(a.kat)+'<span class="jd">'+esc(a.judul)+'</span>'+ag3Pic(a.pic)
-      +'<span class="mtr'+(lebih?' lebih':'')+'"><b>'+ag3Pendek(a.pro)+'</b>'
-        +(a.bud?(' / '+ag3Pendek(a.bud)):' · tanpa budget')+'</span>'
-      +'<span class="mtr"><span class="bar"><i style="width:'+pct+'%"></i></span> '+a.kelar+'/'+a.subs.length+'</span>'
-      +'</div>'
-      +a.subs.map(s=>'<div class="brs'+(ag3Kelar(s.st)?' kelar':'')+(ag3Lewat(s)?' telat':'')+'">'
-        +'<span class="tik">\u2713</span>'
-        +'<span class="nm2">'+esc(s.judul)+'</span>'
-        +'<span class="agtgl'+(ag3Lewat(s)?' lewat':(ag3Kelar(s.st)?' kelar':''))+'">'+ag3TglPendek(s.tgl)+'</span>'
-        +'<span class="agnum">'+(s.nom?ag3Pendek(s.nom):'—')+'</span></div>').join('')
-      +'<div class="kaki">'
-      +(a.note?('<span>'+esc(a.note.length>70?a.note.slice(0,70)+'…':a.note)+'</span>'):'')
-      +(a.telat?('<span style="color:var(--red)">'+a.telat+' lewat tenggat</span>'):'')
-      +(a.akt?('<span>aktual '+ag3Pendek(a.akt)+'</span>'):'')
-      +(a.lamp?('<span>'+a.lamp+' lampiran</span>'):'')
-      +(a.ags?('<span>'+a.ags+'</span>'):'')
-      +'</div></section>';
-  }).join('');
-}
-
 /* ═══ Papan — kanban per bulan, mengikuti list board brand ═══ */
 const SENTUH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || false;
 const PAPAN_MON=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
