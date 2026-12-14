@@ -689,6 +689,19 @@ span.rpbaca{display:inline;margin-top:0}
   line-height:1.45;max-width:230px;box-shadow:0 6px 22px rgba(0,0,0,.26)}
 #dtip.on{opacity:1}
 #dtip b{color:var(--gold2)}
+/* Baris aktual per pekerjaan, sebaris sendiri di bawah catatan. */
+.prow .pakt{margin-top:5px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.prow .pakt .ic{font-size:11px;color:var(--text3);flex:0 0 auto}
+.prow .pakt label{display:flex;gap:5px;align-items:center;font-size:10.5px;
+  font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--text3)}
+.prow input.pa{font-size:11.5px;width:104px;text-align:right;
+  font-family:'IBM Plex Mono',ui-monospace,monospace;
+  border:1px solid var(--cream2);border-radius:6px;padding:4px 7px;
+  background:var(--white);color:var(--text)}
+.prow .pakt .pagen{font-size:10.5px;color:var(--text3);flex:1;min-width:0}
+.paktnota{font-size:10.5px;color:var(--text3);margin-top:5px;line-height:1.45}
+#pAkt.terkunci{background:var(--cream);color:var(--text2);cursor:not-allowed}
+
 /* Judul kolom di form agenda baru. Kolom ketiga dulu tanpa nama sama sekali. */
 .nbhead{display:grid;grid-template-columns:1fr 124px 96px 24px;gap:6px;
   padding:6px 6px 5px;font-size:10px;font-weight:700;letter-spacing:.05em;
@@ -1832,6 +1845,7 @@ function papanBuild(){
         sub:String(s.judul||''),      sub0:String(s.judul||''),
         dl:String(s.deadline||''),    dl0:String(s.deadline||''),
         nom:Number(s.nominal)||0,     nom0:Number(s.nominal)||0,
+        akt:Number(s.nominalAktual)||0, akt0:Number(s.nominalAktual)||0,
         st:String(s.status||PAPAN_ST[0]), st0:String(s.status||PAPAN_ST[0]),
         cat:String(s.catatan||''),    cat0:String(s.catatan||''), baru:false
       }))
@@ -1847,7 +1861,21 @@ function papanBuild(){
   });
 }
 const papanRowDirty=r=>!!(r.baru||r.sub!==r.sub0||r.dl!==r.dl0
-  ||Number(r.nom)!==Number(r.nom0)||r.st!==r.st0||String(r.cat||'')!==String(r.cat0||''));
+  ||Number(r.nom)!==Number(r.nom0)||Number(r.akt)!==Number(r.akt0)
+  ||r.st!==r.st0||String(r.cat||'')!==String(r.cat0||''));
+// Aktual kartu = jumlah aktual subtasknya. Dipakai untuk memutuskan apakah
+// kolom "Terpakai" di laci masih boleh diketik tangan.
+const papanAktDariSub=c=>((c&&c.rows)||[]).reduce((a,r)=>a+(Number(r.akt)||0),0);
+function papanSelisihTeks(r){
+  // fmtRp, bukan rpLengkap: rpLengkap sudah memuat dua bentuk sekaligus
+  // ("Rp 650.000 \u00b7 650 rb"), jadi di dalam kalimat titiknya jadi bertumpuk.
+  const ren=Number(r.nom)||0, akt=Number(r.akt)||0;
+  if(!akt) return ren?('rencana '+fmtRp(ren)+' \u00b7 aktual belum diisi'):'tanpa nominal';
+  if(!ren) return 'aktual '+fmtRp(akt)+' \u00b7 tanpa rencana';
+  const d=akt-ren;
+  if(!d) return 'pas dengan rencana '+fmtRp(ren);
+  return (d>0?'lebih ':'hemat ')+fmtRp(Math.abs(d))+' dari rencana '+fmtRp(ren);
+}
 const papanAgDirty=c=>JSON.stringify(c.ags||{})!==JSON.stringify(c.ags0||{});
 // Isi kartu dan daftar subtask disimpan lewat dua jalur berbeda, jadi
 // kotornya pun dihitung terpisah — supaya yang tidak berubah tidak ikut dikirim.
@@ -2008,6 +2036,13 @@ function papanRowHtml(r,idx){
     +'</div>'
     +'<div class="cat"><span class="ic">\u{1F4DD}</span>'
     +'<input class="pc" value="'+esc(r.cat||'')+'" placeholder="Catatan \u2014 kendala, mundur berapa lama, alasannya\u2026"></div>'
+    // Aktual diisi per pekerjaan, bukan sekali di tingkat agenda. Ditaruh di
+    // barisnya sendiri supaya kisi .g1 yang sudah padat (dan empat aturan
+    // @media yang mengikutinya) tidak perlu diubah sama sekali.
+    +'<div class="pakt"><span class="ic">\u{1F4B5}</span>'
+    +'<label>Aktual<input class="pa rp" value="'+(Number(r.akt)>0?fmtNum(r.akt):'')
+    +'" placeholder="belum ada"></label>'
+    +'<span class="pagen">'+papanSelisihTeks(r)+'</span></div>'
     +'<div class="gen">'+(r.nom>0?('nominal '+rpLengkap(r.nom)):'tanpa nominal')
     +(s===null?' \u00b7 tanpa tanggal':(' \u00b7 '+(s<0?((-s)+' hari lewat'):(s+' hari lagi'))))
     +(r.st==='Selesai'?' \u00b7 \u2713 selesai':'')
@@ -2189,6 +2224,7 @@ function papanDrawHtml(c){
     +'<input id="pAkt" value="'+(Number(c.akt)>0?fmtNum(c.akt):'')+'" placeholder="belum ada" '
     +'style="'+inp+'">'
     +'<span class="rpbaca" id="pAktBaca">'+(Number(c.akt)>0?ag3Pendek(c.akt):'')+'</span></div>'
+    +'<div class="paktnota" id="pAktNota"></div>'
     +'<div id="pMeter">'+papanMeterHtml(c,est,pro)+'</div>'
     +'<div class="pchips" style="margin-top:9px">'
     +'<button class="pchip" id="pBagi">Bagi rata ke '+c.rows.length+' subtask</button>'
@@ -2237,6 +2273,23 @@ function papanAgHtml(c){
   return '<div class="psec"><div class="l">Agency</div>'
     +'<div class="aglist">'+blok+'</div>'
     +'<div class="muted" style="font-size:11px;margin-top:7px">Yang dibiarkan nol berarti tidak dipakai.</div></div>';
+}
+// Begitu satu pekerjaan punya aktual, kolom "Terpakai" berhenti bisa diketik:
+// angkanya milik subtask. Dikunci, bukan disembunyikan, supaya tetap kelihatan
+// berapa totalnya dan dari mana datangnya.
+function papanAktSync(c){
+  const inp=$('pAkt'), baca=$('pAktBaca'), nota=$('pAktNota');
+  if(!inp) return;
+  const jum=papanAktDariSub(c), dari=c.rows.filter(r=>Number(r.akt)>0).length;
+  if(jum>0){
+    c.akt=jum;
+    inp.value=fmtNum(jum); inp.readOnly=true; inp.classList.add('terkunci');
+    if(baca) baca.textContent=ag3Pendek(jum);
+    if(nota) nota.textContent='Dijumlahkan dari '+dari+' pekerjaan \u2014 isi aktualnya di baris masing-masing.';
+  } else {
+    inp.readOnly=false; inp.classList.remove('terkunci');
+    if(nota) nota.textContent='Belum ada pekerjaan yang punya aktual. Isi per pekerjaan supaya angkanya bisa ditelusuri.';
+  }
 }
 function papanAgSync(c){
   const box=$('pDrawHost'); if(!box) return;
@@ -2383,7 +2436,12 @@ function papanWireRows(c){
     el.querySelector('.pd').onchange=e=>{ r.dl=e.target.value; papanRefreshRows(c); };
     nbPasangChips(el, r, function(){ papanRefreshRows(c); });
     el.querySelector('.pst').onchange=e=>{ r.st=e.target.value; papanRefreshRows(c); };
-    rpWire(el.querySelector('.pn'), v=>{ r.nom=v; upd(); papanRefreshMeter(c); });
+    rpWire(el.querySelector('.pn'), v=>{ r.nom=v; upd();
+      const g=el.querySelector('.pagen'); if(g) g.textContent=papanSelisihTeks(r);
+      papanRefreshMeter(c); });
+    rpWire(el.querySelector('.pa'), v=>{ r.akt=v;
+      const g=el.querySelector('.pagen'); if(g) g.textContent=papanSelisihTeks(r);
+      papanAktSync(c); papanRefreshMeter(c); papanRefreshDock(); });
     el.querySelector('.pc').oninput=e=>{ r.cat=e.target.value;
       el.classList.toggle('adacat', !!e.target.value.trim()); papanRefreshDock(); };
   });
@@ -2445,6 +2503,7 @@ function papanWireDraw(c){
     };
   });
   rpWire($('pBud'), v=>{ const b=$('pBudBaca'); if(b) b.textContent=v?ag3Pendek(v):''; papanRefreshMeter(c); });
+  papanAktSync(c);
   rpWire($('pAkt'), v=>{ c.akt=v; const b=$('pAktBaca'); if(b) b.textContent=rpLengkap(v);
     papanRefreshMeter(c); papanRefreshDock(); });
   const nt=$('pNote');
@@ -2551,13 +2610,18 @@ async function papanSimpan(){
       if(papanKartuDirty(c)){
         const j=await kirim(Object.assign({ type:'simpanKartu', id:c.id, judul:c.judul,
           kategori:c.kat, bulan:c.bulan, tahun:c.tahun, pic:c.pic,
-          budget:Number(c.bud)||0, aktual:Number(c.akt)||0, catatan:String(c.note||'') }, dasar));
+          budget:Number(c.bud)||0, catatan:String(c.note||''),
+          // Kolom Aktual kartu cuma ditulis selama belum ada subtask yang
+          // memegang angkanya. Kalau ditulis terus, dua tempat menyimpan
+          // angka yang sama dan suatu saat keduanya akan berbeda.
+          aktual: papanAktDariSub(c)>0 ? undefined : (Number(c.akt)||0) }, dasar));
         if(!j.success){ toast('Gagal: '+(j.error||''), true); kembali(); return; }
         nKartu++;
       }
       if(papanSubDirty(c)){
         const items=c.rows.filter(r=>String(r.sub||'').trim()).map(r=>({
           id:r.baru?'':r.id, judul:r.sub, deadline:r.dl, nominal:Number(r.nom)||0,
+          nominalAktual:Number(r.akt)||0,
           status:r.st, catatan:String(r.cat||'') }));
         const j=await kirim(Object.assign({ type:'simpanSubtask', idKartu:c.id, items:items }, dasar));
         if(!j.success){ toast('Subtask gagal: '+(j.error||''), true); kembali(); return; }
