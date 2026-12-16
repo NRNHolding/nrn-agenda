@@ -2902,7 +2902,10 @@ async function papanBaruSimpan(){
     Object.assign({ brand:auth.brand, password:auth.password }, body))}).then(r=>r.json());
   try{
     const j=await kirim({ type:'simpanKartu', judul:judul, kategori:papanBaruKat,
-      bulan:bulan, tahun:tahunPakai, deadline:sv,
+      // mv ikut dikirim. Sebelumnya ia cuma dipakai di sini — memvalidasi urutan
+      // tanggal dan jadi cadangan tanggal subtask — lalu dibuang: orang mengisi
+      // kolom Mulai dan nilainya tidak pernah sampai ke sheet.
+      bulan:bulan, tahun:tahunPakai, deadline:sv, mulai:mv,
       pic:papanBaruPic, budget:papanBaruBud,
       catatan:($('nbNote')?$('nbNote').value.trim():'') });
     if(!j.success){ toast('Gagal: '+(j.error||''), true); kembali(); return; }
