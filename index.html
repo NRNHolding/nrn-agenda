@@ -714,6 +714,10 @@ span.rpbaca{display:inline;margin-top:0}
   /* Kartu papan: target ketuk lebih lega, dan kolom lebih lebar. */
   .ptile{ padding:12px 12px; cursor:pointer; }
   .papan .pcol{ max-height:70vh; }
+  /* Layar login terlewat waktu blok ini dibuat: kolom password 14px bikin
+     iPhone zoom paksa begitu disentuh. Tingginya sudah 42px, jadi cuma
+     fontnya yang perlu dinaikkan. */
+  .field input, .field select{ font-size:16px; }
 }
 @media (pointer: coarse) and (max-width:640px){
   .papan .pcol{ flex-basis:270px; }
