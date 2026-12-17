@@ -79,6 +79,15 @@ body{font-family:'Schibsted Grotesk',sans-serif;background:var(--cream);color:va
 #login .muted{color:var(--text3);font-size:12.5px;margin-bottom:16px}
 .err{background:var(--red-bg);color:var(--red);border-radius:9px;padding:9px 12px;font-size:12.5px;margin-bottom:12px;display:none}
 .err.show{display:block}
+/* Masuk otomatis dari hub: pemilih brand dan kotak password DISEMBUNYIKAN
+   selagi tokennya diperiksa, supaya tidak ada yang mengira dirinya diminta
+   password lagi. Dikembalikan kalau pemeriksaannya gagal. Blok kembar ada
+   di nrn-dashboard - ubah di dua-duanya. */
+#login.otomatis .muted,#login.otomatis .field,#login.otomatis #loginBtn{display:none}
+#login.otomatis .gateTunggu{display:flex}
+.gateTunggu{display:none;align-items:center;gap:10px;color:var(--text3);font-size:13px;margin-top:16px}
+.gateTunggu i{width:15px;height:15px;flex:none;border:2px solid var(--cream2);border-top-color:var(--gold);border-radius:50%;animation:gateputar .7s linear infinite}
+@keyframes gateputar{to{transform:rotate(360deg)}}
 /* app */
 #app{display:none}
 #app.show{display:block}
@@ -780,6 +789,7 @@ span.rpbaca{display:inline;margin-top:0}
       <input type="password" id="loginPw" placeholder="Password tim brand" />
     </div>
     <button class="btn btn-gold" id="loginBtn" style="width:100%">Masuk →</button>
+    <div class="gateTunggu"><i></i><span>Memeriksa akses…</span></div>
   </div>
 
   <!-- APP -->
@@ -862,6 +872,9 @@ async function login(){
     err.className = 'err show';
   }finally{
     $('loginBtn').disabled = false; $('loginBtn').textContent = 'Masuk →';
+    // Pada jalur sukses kartunya sudah display:none, jadi membuka
+    // kembali kotaknya di sini tidak terlihat siapa pun.
+    $('login').classList.remove('otomatis');
   }
 }
 
@@ -897,6 +910,7 @@ function nrnSesi(){
     o => o.value === brand || o.text === brand);
   if(!ada) return;
 
+  $('login').classList.add('otomatis');
   $('loginBrand').value = brand;
   $('loginPw').value = s.t;
   login();
