@@ -865,6 +865,46 @@ async function login(){
   }
 }
 
+/* ══════════ SESI DARI HUB ══════════
+   Hub menulis token sesi ke localStorage; semua app satu origin jadi
+   localStorage-nya dipakai bersama. Token dikirim lewat parameter
+   `password` yang sudah ada, jadi tidak ada pemanggilan backend yang
+   perlu diubah. Tanpa sesi, gerbang password lama tetap muncul. */
+function nrnSesi(){
+  try{
+    const s = JSON.parse(localStorage.getItem('nrnSesi') || 'null');
+    if(!s || !s.t || !s.x || Number(s.x) < Date.now()) return null;
+    return s;
+  }catch(_){ return null; }
+}
+
+(function(){ try{
+  // HANYA peran Brand. Gerbang ini diperiksa verifyInquiryPassword_ di
+  // server, yang menolak sesi BOD/Finance - persis seperti password BOD
+  // juga ditolak di sini hari ini. Jadi BOD tetap lewat gerbang biasa,
+  // dan hak siapa pun tidak bertambah gara-gara login lewat hub.
+  const s = nrnSesi();
+  if(!s || s.peran !== 'Brand') return;
+
+  // Satu orang boleh memegang beberapa brand; yang pertama dipakai.
+  const brand = String(s.brand || '').split(',')[0].trim();
+  if(!brand) return;
+
+  // Brand yang ada di master belum tentu ada di pemilih ini - "Rove AU",
+  // misalnya, dikenal backend tapi tidak ditawarkan di sini. Kalau tidak
+  // ketemu, jangan dipaksa: biarkan gerbang biasa yang menangani.
+  const ada = Array.prototype.some.call($('loginBrand').options,
+    o => o.value === brand || o.text === brand);
+  if(!ada) return;
+
+  $('loginBrand').value = brand;
+  $('loginPw').value = s.t;
+  login();
+  // Blok ini duduk di TENGAH skrip utama app. Kalau ada yang tak
+  // terduga di sini, sisa app jangan ikut mati: gerbang password
+  // biasa jauh lebih baik daripada halaman yang tidak jalan.
+}catch(_){ } })();
+
 $('logoutBtn').onclick = ()=>{
   auth = { brand:'', password:'' };
   $('app').classList.remove('show');
