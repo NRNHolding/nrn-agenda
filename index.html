@@ -823,18 +823,6 @@ const fmtRp = n => 'Rp ' + (Number(n)||0).toLocaleString('id-ID');
 const fmtNum = n => (Number(n)||0).toLocaleString('id-ID');
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-const JENIS_BY_BRAND = {
-  'Winddam ID':      ['Whole-sale','Customized Order','Retail'],
-  'Revolt Industry': ['Whole-sale','Customized Order','Retail'],
-  'Rove Gifts':      ['Wedding','Corporate','Retail'],
-  'Radja Leather':   ['Internal client','External client'],
-};
-function jenisOptionsFor(brand){ return JENIS_BY_BRAND[brand] || ['Wedding','Corporate','Others']; }
-
-function toggleCancel(pfx){
-  const st = ($(pfx+'Status').value || '');
-  $(pfx+'CancelWrap').style.display = st.indexOf('Cancel')>=0 ? '' : 'none';
-}
 
 function toast(msg, isErr){
   const t = $('toast'); t.textContent = msg;
@@ -961,8 +949,6 @@ $('logoutBtn').onclick = ()=>{
 /* ══════════ AGENDA ══════════ */
 let agendaLoaded=false;
 let brandAgenda=null;
-const EN2ID_MON={January:"Januari",February:"Februari",March:"Maret",April:"April",May:"Mei",June:"Juni",July:"Juli",August:"Agustus",September:"September",October:"Oktober",November:"November",December:"Desember"};
-function normMktMonths(o){ if(o&&Array.isArray(o.rows)) o.rows.forEach(r=>{ if(r&&EN2ID_MON[r.month]) r.month=EN2ID_MON[r.month]; }); return o; }
 // Papan yang terbuka saat masuk. Ia tab pertama sekarang, dan tab pertama yang
 // tidak menyala saat halaman dibuka terbaca seperti salah gambar.
 let agendaViewMode='papan';
@@ -1015,18 +1001,6 @@ setInterval(tandaiWaktuMuat, 30000);
 document.getElementById('btnSegar').onclick=segarkanTab;
 
 /* ---- AGENDA ---- */
-function agStatusLabel(st){
-  const z=String(st||'').trim();
-  if(z==='Selesai'||z==='Done') return 'Selesai';
-  if(z==='Sedang jalan'||z==='In Progress'||z==='On Progress') return 'Sedang jalan';
-  if(z==='Batal') return 'Batal';
-  return 'Belum mulai';
-}
-function agPill(st){const L=agStatusLabel(st);
-  if(L==='Selesai')return'<span class="pill deal">Selesai</span>';
-  if(L==='Sedang jalan')return'<span class="pill wait">Sedang jalan</span>';
-  if(L==='Batal')return'<span class="pill cancel">Batal</span>';
-  return'<span class="pill" style="background:var(--cream2);color:var(--text2)">'+L+'</span>';}
 async function loadBrandAgenda(){
   const box=$('pane-agenda'); box.innerHTML='<div class="note" style="padding:24px;text-align:center">⏳ Memuat agenda…</div>';
   try{
@@ -1148,7 +1122,6 @@ document.addEventListener('keydown', function(e){
 // ── Jembatan bentuk data ─────────────────────────────────────
 // Kalender, timeline, dan laporan membaca daftar datar per subtask. Daripada
 // menulis ulang ketiganya, daftar itu diturunkan sekali dari kartu.
-function hubNama(k){ return (k && k.kategori ? ('['+k.kategori+'] ') : '') + ((k&&k.judul)||''); }
 function hubSiapkan(d){
   const hariIni=new Date(); hariIni.setHours(0,0,0,0);
   const BL3=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
@@ -1180,12 +1153,8 @@ const D_HARI=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
 const D_BL3=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 const D_IKON={'Belum mulai':'\u25CB','Sedang jalan':'\u25D0','Selesai':'\u2713','Batal':'\u2717'};
 const D_KODE={'Belum mulai':'belum','Sedang jalan':'jalan','Selesai':'kelar','Batal':'batal'};
-const D_KATW={Marketing:['#e4e9f3','#2f4a7a'],Sales:['#dff0e4','#2f6b45'],
-  Produk:['#f2e4f1','#6b2a68'],Event:['#fbf1da','#8a6410'],
-  Operasional:['#e3e3dd','#585d63'],Customer:['#dcedec','#0f5f63']};
 let dashHanyaLewat=false;
 function dPct(a,b){ return b?Math.round(a/b*100):0; }
-function dKatW(k){ return D_KATW[k]||['#e3e3dd','#585d63']; }
 function dTenggat(n){
   if(n===null||n===undefined) return ['tanpa tanggal',''];
   if(n<0)   return ['lewat '+(-n)+' hari','lewat'];
@@ -1544,7 +1513,6 @@ function wireAgendaHorison(){
    penyuntingan tetap di Papan. Tujuannya membandingkan cara menampilkan,
    bukan menggandakan logika simpan. */
 const AG3_BL3=['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
-function ag3Hari0(){ const t=new Date(); t.setHours(0,0,0,0); return t; }
 function ag3Tgl(s){
   const t=String(s||'').trim(); if(!t) return null;
   const d=new Date(t.length>10?t:(t+'T00:00:00'));
@@ -1559,48 +1527,10 @@ function ag3Pendek(n){
   if(v>=1e3) return Math.round(v/1e3)+' rb';
   return String(v);
 }
-function ag3Kelar(st){ return String(st||'')==='Selesai'; }
-function ag3Batal(st){ return String(st||'')==='Batal'; }
-function ag3Lewat(s){ return !ag3Kelar(s.st) && !ag3Batal(s.st) && s.tgl && s.tgl < ag3Hari0(); }
 function ag3Pic(nama){
   const n=String(nama||'').trim(); if(!n) return '';
   const w=picWarna(n);
   return '<span class="agpic"><i style="background:'+w[1]+'">'+esc(n[0].toUpperCase())+'</i>'+esc(n)+'</span>';
-}
-function ag3Jenis(kode){
-  const k=String(kode||'').trim().toUpperCase();
-  return k ? '<span class="ag3">'+esc(PAPAN_KAT_PETA[k]||k)+'</span>'
-           : '<span class="ag3 nihil">tanpa jenis</span>';
-}
-// Satu bentuk data untuk ketiga tampilan.
-function ag3Data(){
-  return ((brandAgenda&&brandAgenda.kartu)||[]).map(k=>{
-    const subs=(k.subs||[]).map(s=>({
-      judul:String(s.judul||''), st:String(s.status||''),
-      nom:Number(s.nominal)||0, tgl:ag3Tgl(s.deadline)
-    }));
-    return {
-      id:String(k.id||''), judul:String(k.judul||''), kat:String(k.kategori||''),
-      pic:String(k.pic||''), note:String(k.catatan||''),
-      bud:Number(k.budget)||0, akt:Number(k.aktual)||0,
-      pro:subs.reduce((a,s)=>a+s.nom,0),
-      kelar:subs.filter(s=>ag3Kelar(s.st)).length,
-      telat:subs.filter(ag3Lewat).length,
-      lamp:papanLampOf(String(k.id||'')).length,
-      ags:ag3Agency(papanAgOf(String(k.id||''))),
-      subs:subs
-    };
-  });
-}
-// papanAgOf memberi {nama:{foto,video,design}}; diringkas jadi "Tenshi 3 foto, 2 video".
-function ag3Agency(peta){
-  return Object.keys(peta||{}).map(function(nm){
-    const v=peta[nm], bag=[];
-    if(v.foto)   bag.push(v.foto+' foto');
-    if(v.video)  bag.push(v.video+' video');
-    if(v.design) bag.push(v.design+' design');
-    return esc(nm)+(bag.length?(' '+bag.join(', ')):'');
-  }).join(' \u00b7 ');
 }
 
 /* ── A: lembar kerja ── */
