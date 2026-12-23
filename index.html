@@ -735,6 +735,9 @@ span.rpbaca{display:inline;margin-top:0}
 @media (pointer: coarse) and (max-width:560px){
   .prow .g1{ grid-template-columns:26px 1fr 1fr 30px; }
 }
+  /* Tautan Akun di header. Anchor memakai kelas tombol, jadi perlu
+     dinetralkan supaya tidak bergaris bawah dan tingginya sama. */
+  a.logout{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 @media (pointer: coarse) and (max-width:700px){
   /* 5 tab yang membungkus memakan hampir separuh layar HP sebelum konten
      muncul. Dijadikan satu baris yang digeser mendatar. */
@@ -762,6 +765,7 @@ span.rpbaca{display:inline;margin-top:0}
     <div class="spacer"></div>
     <div class="brandbadge" id="brandBadge">
       <span id="badgeBrand">—</span>
+      <a class="logout" href="../nrn-hub/akun.html">Akun</a>
       <button class="logout" id="logoutBtn">Keluar</button>
     </div>
   </div>
