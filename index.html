@@ -987,7 +987,7 @@ async function segarkanTab(){
   if(b){ b.disabled=true; b.classList.add('muter'); }
   try{
     papanData=null; papanSig=null; papanOpen=null;
-    agendaLoaded=false; await loadBrandAgenda();
+    agendaLoaded=false; await loadBrandAgenda(true);
     muatTerakhir[pane]=Date.now();
     tandaiWaktuMuat();
     toast('\u2713 Data dimuat ulang.');
@@ -1001,10 +1001,13 @@ setInterval(tandaiWaktuMuat, 30000);
 document.getElementById('btnSegar').onclick=segarkanTab;
 
 /* ---- AGENDA ---- */
-async function loadBrandAgenda(){
+/* segar=true melewati cache jawaban di server (5 menit). Dipakai tombol
+   Segarkan dan tiap muat-ulang sesudah menyimpan. Muat pertama sengaja TIDAK
+   memakainya -- di situlah cachenya berguna. */
+async function loadBrandAgenda(segar){
   const box=$('pane-agenda'); box.innerHTML='<div class="note" style="padding:24px;text-align:center">⏳ Memuat agenda…</div>';
   try{
-    const url=APPS_SCRIPT_URL+'?action=getAgendaHub&brand='+encodeURIComponent(auth.brand)+'&password='+encodeURIComponent(auth.password);
+    const url=APPS_SCRIPT_URL+'?action=getAgendaHub&brand='+encodeURIComponent(auth.brand)+'&password='+encodeURIComponent(auth.password) + (segar ? '&fresh=1' : '');
     const d=await (await fetch(url)).json();
     if(!d.success){ box.innerHTML='<div class="err show">'+esc(d.error||'Gagal memuat')+'</div>'; return; }
     brandAgenda=hubSiapkan(d); agendaLoaded=true; renderBrandAgenda();
@@ -2587,7 +2590,7 @@ async function papanSimpan(){
     if(nSub)   kabar.push(nSub+' subtask');
     if(nAg)    kabar.push(nAg+' agency');
     toast('\u2705 '+kabar.join(' + ')+' tersimpan.');
-    papanData=null; papanSig=null; agendaLoaded=false; loadBrandAgenda();
+    papanData=null; papanSig=null; agendaLoaded=false; loadBrandAgenda(true);
   }catch(e){ toast('Gagal terhubung ke server.', true); kembali(); }
 }
 // ── Agenda baru dari hub ─────────────────────────────────────
@@ -2940,7 +2943,7 @@ async function papanBaruSimpan(){
     toast('\u2705 Agenda "'+judul+'" dibuat \u2014 '+pakai.length+' subtask'
       +(nAg?(' \u00b7 '+nAg+' agency'):'')+'.');
     papanBaruRows=null; $('pDrawHost').innerHTML='';
-    papanData=null; papanSig=null; agendaLoaded=false; loadBrandAgenda();
+    papanData=null; papanSig=null; agendaLoaded=false; loadBrandAgenda(true);
   }catch(e){ toast('Gagal terhubung ke server.', true); kembali(); }
 }
 
@@ -2956,7 +2959,7 @@ async function papanArsip(c){
     if(!j.success){ toast('Gagal: '+(j.error||''), true); b.disabled=false; b.textContent='Arsipkan'; return; }
     toast('\u{1F5C3} "'+c.judul+'" diarsipkan \u2014 bisa dipulihkan di bawah papan.');
     papanOpen=null; $('pDrawHost').innerHTML='';
-    papanData=null; papanSig=null; agendaLoaded=false; loadBrandAgenda();
+    papanData=null; papanSig=null; agendaLoaded=false; loadBrandAgenda(true);
   }catch(e){ toast('Gagal terhubung ke server.', true); b.disabled=false; b.textContent='Arsipkan'; }
 }
 async function papanHapus(c){
@@ -2968,7 +2971,7 @@ async function papanHapus(c){
     if(!j.success){ toast('Gagal: '+(j.error||''), true); b.disabled=false; b.textContent='Hapus betulan'; return; }
     toast('\u{1F5D1} "'+c.judul+'" dihapus \u2014 '+(j.subtask||0)+' subtask ikut terbuang.');
     papanOpen=null; $('pDrawHost').innerHTML='';
-    papanData=null; papanSig=null; agendaLoaded=false; loadBrandAgenda();
+    papanData=null; papanSig=null; agendaLoaded=false; loadBrandAgenda(true);
   }catch(e){
     toast('Gagal terhubung ke server.', true); b.disabled=false; b.textContent='Ya, hapus';
   }
@@ -2981,7 +2984,7 @@ async function papanPulihkan(card, btn){
     const j=await res.json();
     if(!j.success){ toast('Gagal: '+(j.error||''), true); btn.disabled=false; btn.textContent='Pulihkan'; return; }
     toast('\u21ba "'+card+'" dipulihkan.');
-    papanData=null; papanSig=null; agendaLoaded=false; loadBrandAgenda();
+    papanData=null; papanSig=null; agendaLoaded=false; loadBrandAgenda(true);
   }catch(e){
     toast('Gagal terhubung ke server.', true); btn.disabled=false; btn.textContent='Pulihkan';
   }
